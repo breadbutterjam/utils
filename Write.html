@@ -87,7 +87,7 @@ body.folded .bar{display:none}
 #fmt button:hover{color:var(--ink)}
 #fmt svg{display:block}
 #aa{font-size:.85rem;letter-spacing:-.02em;margin-right:2px}
-#menu{position:absolute;left:90px;bottom:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;min-width:9.5rem;padding:4px;border-radius:10px;background:var(--bg);border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.14)}
+#menu{position:absolute;left:0;bottom:calc(100% + 6px);z-index:5;display:flex;flex-direction:column;min-width:9.5rem;padding:4px;border-radius:10px;background:var(--bg);border:1px solid var(--fold-line);box-shadow:0 6px 22px rgba(0,0,0,.14)}
 #menu.down{bottom:auto;top:calc(100% + 6px)}
 #menu[hidden]{display:none}
 #menu button{width:auto;height:auto;padding:.4rem .6rem;justify-content:flex-start;white-space:nowrap;color:var(--ink);font-size:.9rem}
@@ -97,7 +97,7 @@ body.folded .bar{display:none}
 #menu button:disabled{opacity:.4;cursor:default}
 .bar{background:var(--bg)}
 body.dockfmt #fmt{display:flex;position:relative;z-index:0;left:-3.4px;align-self:flex-start;margin:.25rem 0 -2px max(1.25rem,calc((100% - 52rem)/2));border:1px solid var(--line);border-radius:10px 10px 0 0;box-shadow:none}
-body.dockfmt.folded #fmt{position:fixed;z-index:2;top:auto;left:calc(max(1.25rem,(100vw - 52rem)/2) - 3.4px);bottom:calc(9px + env(safe-area-inset-bottom,0px));margin:0;border:1px solid var(--line);border-radius:10px}
+body.dockfmt.folded #fmt{position:fixed;z-index:2;top:auto;left:calc(max(1.25rem,(100vw - 52rem)/2) - 3.4px);bottom:calc(9px + env(safe-area-inset-bottom,0px));margin:0;border:1px solid var(--fold-line);border-radius:10px}
 body.nofmt #fmt{display:none}
 .panel .sw:disabled{opacity:.4;cursor:default}
 .row.off{cursor:default;color:var(--mute)}
@@ -125,16 +125,16 @@ button[aria-pressed="true"]{color:var(--ink); background:color-mix(in srgb,var(-
 <body>
 <div id="t" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Writing area" autofocus></div>
 <div id="fmt" role="toolbar" aria-label="Formatting">
+  <button type="button" id="aa" aria-haspopup="menu" aria-expanded="false" aria-label="Text style" title="Text style">Aa</button>
+  <div id="menu" role="menu" aria-label="Text style" hidden>
+    <button type="button" role="menuitemradio" data-block="p" aria-checked="true">Normal text</button>
+    <button type="button" role="menuitemradio" data-block="h1" aria-checked="false">Heading 1</button>
+    <button type="button" role="menuitemradio" data-block="h2" aria-checked="false">Heading 2</button>
+  </div>
   <button type="button" data-cmd="bold" aria-pressed="false" aria-label="Bold" title="Bold"><b>B</b></button>
   <button type="button" data-cmd="italic" aria-pressed="false" aria-label="Italic" title="Italic"><i>I</i></button>
   <button type="button" data-cmd="underline" aria-pressed="false" aria-label="Underline" title="Underline"><u>U</u></button>
   <button type="button" data-cmd="strikeThrough" aria-pressed="false" aria-label="Strikethrough" title="Strikethrough"><s>S</s></button>
-  <button type="button" id="aa" aria-haspopup="menu" aria-expanded="false" aria-label="Text style" title="Text style">Aa</button>
-  <div id="menu" role="menu" aria-label="Text style" hidden>
-    <button type="button" role="menuitemradio" data-block="h1" aria-checked="false">Heading 1</button>
-    <button type="button" role="menuitemradio" data-block="h2" aria-checked="false">Heading 2</button>
-    <button type="button" role="menuitemradio" data-block="p" aria-checked="true">Normal text</button>
-  </div>
   <button type="button" data-cmd="insertUnorderedList" aria-pressed="false" aria-label="Bulleted list" title="Bulleted list"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 4h8M6.5 8h8M6.5 12h8"/><g fill="currentColor" stroke="none"><circle cx="2.6" cy="4" r="1.1"/><circle cx="2.6" cy="8" r="1.1"/><circle cx="2.6" cy="12" r="1.1"/></g></svg></button>
   <button type="button" data-cmd="insertOrderedList" aria-pressed="false" aria-label="Numbered list" title="Numbered list"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 4h8M6.5 8h8M6.5 12h8"/><g fill="currentColor" stroke="none" font-size="4.6" font-weight="500"><text x="1" y="5.7">1</text><text x="1" y="9.7">2</text><text x="1" y="13.7">3</text></g></svg></button>
 </div>
@@ -369,7 +369,7 @@ button[aria-pressed="true"]{color:var(--ink); background:color-mix(in srgb,var(-
   var baseTitle = document.title;
 
   function current(){ return elapsed + (running ? Date.now()-startedAt : 0); }
-  function fmt(ms){
+  function fmtTime(ms){
     var s = Math.max(0, Math.floor(ms/1000)), h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
     var p = function(n){return n<10?'0'+n:''+n};
     return (h ? h+':' : '') + p(m) + ':' + p(x);
@@ -377,7 +377,7 @@ button[aria-pressed="true"]{color:var(--ink); background:color-mix(in srgb,var(-
   function render(){
     var ms = mode==='down' ? mins*60000 - current() : current();
     if (mode==='down' && ms<=0 && running) return finish();
-    var label = fmt(mode==='down' ? Math.ceil(ms/1000)*1000 : ms);
+    var label = fmtTime(mode==='down' ? Math.ceil(ms/1000)*1000 : ms);
     timeEl.textContent = label;
     miniTime.textContent = label; miniTime.hidden = !running && !finished;
     miniTime.classList.toggle('done', finished);
